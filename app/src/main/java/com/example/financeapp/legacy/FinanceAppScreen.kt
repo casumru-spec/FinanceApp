@@ -1,5 +1,8 @@
 package com.example.financeapp.legacy
 
+import com.example.financeapp.FinanceAppTheme
+import com.example.financeapp.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,22 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.financeapp.R
-import com.example.financeapp.FinanceAppTheme
-import com.example.financeapp.MainUiState
-import com.example.financeapp.Transaction
-import com.example.financeapp.TransactionType
-import com.example.financeapp.reduce
-import com.example.financeapp.MainUiEvent
 
-// Константы выносим на уровень файла
-private const val INCOME_AMOUNT = 500
-private const val EXPENSE_AMOUNT = 250
+private const val DEMO_INCOME_AMOUNT = 500
+private const val DEMO_EXPENSE_AMOUNT = 250
 
 @Composable
 @Suppress("FunctionNaming")
 internal fun FinanceAppScreen() {
-    // Создаем состояние
     var state by remember { mutableStateOf(MainUiState()) }
 
     Surface(
@@ -54,7 +48,6 @@ internal fun FinanceAppScreen() {
                 alignment = Alignment.CenterVertically,
             ),
         ) {
-            // 1. Текст с балансом и счетчиком
             Text(
                 text = stringResource(
                     R.string.balance_summary,
@@ -63,34 +56,26 @@ internal fun FinanceAppScreen() {
                 ),
                 style = MaterialTheme.typography.headlineSmall,
             )
-
-            // 2. Кнопка дохода (Добавили description)
-            Button(onClick = {
-                val transaction = Transaction(
-                    amount = INCOME_AMOUNT,
-                    type = TransactionType.INCOME,
-                    description = "Старый доход"
-                )
-                state = reduce(
-                    state,
-                    MainUiEvent.AddTransaction(transaction)
-                )
-            }) {
+            Button(
+                onClick = {
+                    val transaction = Transaction(
+                        amount = DEMO_INCOME_AMOUNT,
+                        type = TransactionType.INCOME,
+                    )
+                    state = reduce(state, MainUiEvent.AddTransaction(transaction))
+                },
+            ) {
                 Text(text = stringResource(R.string.add_income_button))
             }
-
-            // 3. Кнопка расхода (Добавили description)
-            Button(onClick = {
-                val transaction = Transaction(
-                    amount = EXPENSE_AMOUNT,
-                    type = TransactionType.EXPENSE,
-                    description = "Старый расход"
-                )
-                state = reduce(
-                    state,
-                    MainUiEvent.AddTransaction(transaction)
-                )
-            }) {
+            Button(
+                onClick = {
+                    val transaction = Transaction(
+                        amount = DEMO_EXPENSE_AMOUNT,
+                        type = TransactionType.EXPENSE,
+                    )
+                    state = reduce(state, MainUiEvent.AddTransaction(transaction))
+                },
+            ) {
                 Text(text = stringResource(R.string.add_expense_button))
             }
         }

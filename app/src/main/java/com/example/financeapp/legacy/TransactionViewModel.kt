@@ -1,14 +1,17 @@
-package com.example.financeapp
+package com.example.financeapp.legacy
 
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.example.financeapp.MainUiEvent
+import com.example.financeapp.MainUiState
+import com.example.financeapp.Transaction
+import com.example.financeapp.TransactionError
+import com.example.financeapp.TransactionType
 
-internal class TransactionViewModel(application: Application) :
-    AndroidViewModel(application) {
-
+internal class TransactionViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TransactionRepository(application)
 
     var uiState by mutableStateOf(MainUiState())
@@ -42,10 +45,10 @@ internal class TransactionViewModel(application: Application) :
             }
             uiState = uiState.copy(isSaving = true)
             repository.save(event.transaction) { saved ->
-                if (saved) {
-                    uiState = nextState
+                uiState = if (saved) {
+                    nextState
                 } else {
-                    uiState = uiState.copy(
+                    uiState.copy(
                         isSaving = false,
                         error = TransactionError.DATABASE_ERROR,
                     )
@@ -61,37 +64,6 @@ internal class TransactionViewModel(application: Application) :
         super.onCleared()
     }
 
-    fun addTransaction() {
-        val description = uiState.description.trim()
-        val amount = uiState.amount.toIntOrNull()
-
-        when {
-            uiState.amount.isEmpty() || description.isEmpty() -> {
-                onEvent(MainUiEvent.InvalidTransaction)
-            }
-
-            amount == null -> {
-                onEvent(MainUiEvent.AmountTooLarge)
-            }
-
-            amount <= 0 -> {
-                onEvent(MainUiEvent.InvalidTransaction)
-            }
-
-            else -> {
-                onEvent(
-                    MainUiEvent.AddTransaction(
-                        Transaction(
-                            amount = amount,
-                            type = uiState.type,
-                            description = description,
-                        ),
-                    ),
-                )
-            }
-        }
-    }
-
     private fun reduce(state: MainUiState, event: MainUiEvent): MainUiState = when (event) {
         is MainUiEvent.AmountChanged -> {
             if (event.value.all(Char::isDigit)) {
@@ -101,34 +73,20 @@ internal class TransactionViewModel(application: Application) :
             }
         }
 
-        is MainUiEvent.DescriptionChanged -> {
-            state.copy(description = event.value, error = null)
-        }
+        is MainUiEvent.DescriptionChanged -> state.copy(description = event.value, error = null)
 
-        is MainUiEvent.TypeChanged -> {
-            state.copy(type = event.type, error = null)
-        }
+        is MainUiEvent.TypeChanged -> state.copy(type = event.type, error = null)
 
-        MainUiEvent.InvalidTransaction -> {
-            state.copy(error = TransactionError.INVALID_INPUT)
-        }
+        MainUiEvent.InvalidTransaction -> state.copy(error = TransactionError.INVALID_INPUT)
 
-        MainUiEvent.AmountTooLarge -> {
-            state.copy(error = TransactionError.AMOUNT_TOO_LARGE)
-        }
+        MainUiEvent.AmountTooLarge -> state.copy(error = TransactionError.AMOUNT_TOO_LARGE)
 
         is MainUiEvent.AddTransaction -> {
             val tx = event.transaction
             require(tx.amount > 0)
             require(tx.description.isNotBlank())
-
-            val change = if (tx.type == TransactionType.INCOME) {
-                tx.amount
-            } else {
-                -tx.amount
-            }
+            val change = if (tx.type == TransactionType.INCOME) tx.amount else -tx.amount
             val next = state.balance.toLong() + change
-
             if (next !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) {
                 state.copy(error = TransactionError.AMOUNT_TOO_LARGE)
             } else {
@@ -139,7 +97,34 @@ internal class TransactionViewModel(application: Application) :
                     transactionCount = state.transactionCount + 1,
                     transactions = state.transactions + tx,
                     error = null,
-                    isSaving = false,
+                )
+            }
+        }
+    }
+
+    fun addTransaction() {
+        val description = uiState.description.trim()
+        val amount = uiState.amount.toIntOrNull()
+
+        when {
+            uiState.amount.isEmpty() || description.isEmpty() -> {
+                onEvent(MainUiEvent.InvalidTransaction)
+            }
+            amount == null -> {
+                onEvent(MainUiEvent.AmountTooLarge)
+            }
+            amount <= 0 -> {
+                onEvent(MainUiEvent.InvalidTransaction)
+            }
+            else -> {
+                onEvent(
+                    MainUiEvent.AddTransaction(
+                        Transaction(
+                            amount = amount,
+                            type = uiState.type,
+                            description = description,
+                        )
+                    )
                 )
             }
         }
